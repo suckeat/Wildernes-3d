@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WILDERNESS 3D: COMPLETE EDITION</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: #070a0f;
+      overflow: hidden;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f1f5f9;
+      touch-action: none;
+    }
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+    button {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    /* HUD Atas */
+    #hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .stats-panel {
+      background: rgba(12, 18, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 9px 12px;
+      width: 172px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .bar-group { margin-bottom: 6px; }
+    .bar-group:last-child { margin-bottom: 0; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+      color: #cbd5e1;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.18s ease;
+    }
+    #hp-bar { background: linear-gradient(90deg, #dc2626, #f87171); width: 100%; }
+    #hunger-bar { background: linear-gradient(90deg, #d97706, #fbbf24); width: 100%; }
+    #warmth-bar { background: linear-gradient(90deg, #0284c7, #38bdf8); width: 100%; }
+
+    .right-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .info-panel {
+      background: rgba(12, 18, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: right;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    #time-display {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+    #weather-display {
+      font-size: 10px;
+      color: #93c5fd;
+      margin-top: 1px;
+    }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 2px 10px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    #radar-canvas {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: rgba(10, 16, 24, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 126px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      opacity: 0;
+      transition: opacity 0.22s;
+      pointer-events: none;
+      z-index: 25;
+      white-space: nowrap;
+    }
+
+    /* Joystick */
+    #joystick-zone {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    #joystick-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #94a3b8);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* Tombol Aksi & Crafting */
+    #action-panel {
+      position: fixed;
+      bottom: 24px;
+      right: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+      z-index: 30;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-craft {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn-craft:active { transform: scale(0.92); background: rgba(51, 65, 85, 0.95); }
+    .btn-craft .cost { font-size: 9px; color: #fbbf24; margin-top: 1px; }
+
+    .btn-main-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-action {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    }
+    .btn-action:active { transform: scale(0.92); background: rgba(51, 65, 85, 0.95); }
+    .btn-action span { pointer-events: none; }
+    .btn-action span.icon { font-size: 19px; margin-bottom: 1px; }
+
+    #btn-chop {
+      width: 74px;
+      height: 74px;
+      background: linear-gradient(145deg, rgba(217, 119, 6, 0.92), rgba(120, 53, 15, 0.96));
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    /* Overlay Start / Game Over */
+    #overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15,23,42,0.92), rgba(4,7,13,0.98));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 60;
+    }
+    #overlay-screen h1 {
+      font-size: 26px;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+    .badge-best {
+      font-size: 11px;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 4px 12px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    #overlay-screen p {
+      font-size: 12.5px;
+      color: #94a3b8;
+      max-width: 340px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+    #btn-start {
+      padding: 15px 38px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #0f172a;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      border: none;
+      border-radius: 30px;
+      box-shadow: 0 6px 20px rgba(217, 119, 6, 0.45);
+      position: relative;
+      z-index: 65;
+    }
+    #btn-start:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD Atas -->
+  <div id="hud-top">
+    <div class="stats-panel">
+      <div class="bar-group">
+        <div class="bar-label"><span>DARAH (HP)</span><span id="hp-text">100</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="hp-bar"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>LAPAR</span><span id="hunger-text">100%</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="hunger-bar"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>SUHU TUBUH</span><span id="warmth-text">100%</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="warmth-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="right-hud">
+      <div class="info-panel">
+        <div id="time-display">HARI 1 • SIANG</div>
+        <div id="weather-display">☀️ Cerah</div>
+        <div class="inv-grid">
+          <div>🪵 Kayu: <strong id="wood-count">0</strong></div>
+          <div>🍒 Beri: <strong id="berry-count">2</strong></div>
+          <div>🪨 Batu: <strong id="stone-count">0</strong></div>
+          <div>🗡️ Tombak: <strong id="spear-lvl">Lv.1</strong></div>
+        </div>
+      </div>
+      <canvas id="radar-canvas" width="82" height="82"></canvas>
+    </div>
+  </div>
+
+  <div id="toast">Pesan sistem</div>
+
+  <!-- Joystick -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Panel Aksi & Crafting -->
+  <div id="action-panel">
+    <div class="btn-row">
+      <button type="button" class="btn-craft" id="craft-fire">
+        <span>🔥 API</span>
+        <span class="cost">3🪵</span>
+      </button>
+      <button type="button" class="btn-craft" id="craft-fence">
+        <span>🪵 PAGAR</span>
+        <span class="cost">2🪵 1🪨</span>
+      </button>
+      <button type="button" class="btn-craft" id="craft-tent">
+        <span>⛺ TENDA</span>
+        <span class="cost">6🪵 3🍒</span>
+      </button>
+      <button type="button" class="btn-craft" id="craft-spear">
+        <span>🗡️ TOMBAK</span>
+        <span class="cost">3🪵 2🪨</span>
+      </button>
+    </div>
+
+    <div class="btn-main-row">
+      <button type="button" class="btn-action" id="btn-eat">
+        <span class="icon">🍒</span>
+        <span>MAKAN</span>
+      </button>
+      <button type="button" class="btn-action" id="btn-chop">
+        <span class="icon">🪓</span>
+        <span>AKSI</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Layar Start / Game Over -->
+  <div id="overlay-screen">
+    <h1 id="overlay-title">WILDERNESS 3D</h1>
+    <div class="badge-best" id="best-day-badge">REKOR BERTAHAN: HARI 1</div>
+    <p id="overlay-desc">
+      Usap layar untuk memutar kamera 360°. Kumpulkan kayu, batu, dan beri, bangun pagar & tenda, serta pertahankan api unggun saat malam & hujan tiba.
+    </p>
+    <button type="button" id="btn-start">MULAI BERTAHAN</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Fallback otomatis jika CDN pertama gagal dimuat
+    if (typeof THREE === 'undefined') {
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
+      document.head.appendChild(s);
+    }
+  </script>
+
+  <script>
+    // ==========================================
+    // 0. TOMBOL START INSTAN (ANTI BLOKIR)
+    // ==========================================
+    window.__gameStarted = false;
+    window.__startHandler = null;
+
+    function triggerStartNow(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      window.__gameStarted = true;
+      const overlay = document.getElementById('overlay-screen');
+      if (overlay) overlay.style.display = 'none';
+      if (typeof window.__startHandler === 'function') {
+        window.__startHandler();
+      }
+    }
+
+    const startBtnEl = document.getElementById('btn-start');
+    startBtnEl.addEventListener('click', triggerStartNow);
+    startBtnEl.addEventListener('touchend', triggerStartNow, { passive: false });
+
+    function bindButton(id, handler) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      let lastTap = 0;
+      const run = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        const now = Date.now();
+        if (now - lastTap < 160) return;
+        lastTap = now;
+        handler(e);
+      };
+      el.addEventListener('click', run);
+      el.addEventListener('touchend', run, { passive: false });
+    }
+
+    const SafeStore = {
+      get(key, fallback = null) {
+        try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, val); } catch (_) {}
+      },
+      remove(key) {
+        try { localStorage.removeItem(key); } catch (_) {}
+      }
+    };
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (toastEl.style.opacity = '0'), 2100);
+    }
+
+    // Inisialisasi game setelah THREE siap
+    function bootGameEngine() {
+      if (typeof THREE === 'undefined') {
+        setTimeout(bootGameEngine, 120);
+        return;
+      }
+
+      // ==========================================
+      // 1. AUDIO SYNTHESIZER (WEB AUDIO API)
+      // ==========================================
+      const AudioSys = {
+        ctx: null,
+        init() {
+          try {
+            if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (_) {}
+        },
+        tone(freq, type, dur, vol = 0.15, slideTo = null) {
+          if (!this.ctx) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + dur);
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+          } catch (_) {}
+        },
+        chop() { this.tone(145, 'triangle', 0.13, 0.24, 48); },
+        mine() { this.tone(260, 'square', 0.11, 0.14, 90); },
+        collect() { this.tone(540, 'sine', 0.12, 0.15, 820); },
+        build() { this.tone(190, 'triangle', 0.22, 0.2, 340); },
+        hurt() { this.tone(110, 'sawtooth', 0.24, 0.24, 52); }
+      };
+
+      // ==========================================
+      // 2. TEKSTUR PROSEDURAL
+      // ==========================================
+      function createGroundTex() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#2b3a22';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 20000; i++) {
+          const r = Math.random();
+          ctx.fillStyle = r < 0.42 ? '#212e19' : r < 0.82 ? '#36492a' : '#463b28';
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 3);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(32, 32);
+        return tex;
+      }
+
+      function createBarkTex() {
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3d2a1c';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 650; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? '#281a10' : '#533926';
+          ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 24);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // ==========================================
+      // 3. RENDERER, SCENE, KAMERA & HUJAN
+      // ==========================================
+      const canvas = document.getElementById('game-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87a8b8);
+      scene.fog = new THREE.FogExp2(0x87a8b8, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 160);
+
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f3326, 0.68);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
+      sunLight.position.set(25, 42, 22);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 95;
+      const sd = 32;
+      sunLight.shadow.camera.left = -sd;
+      sunLight.shadow.camera.right = sd;
+      sunLight.shadow.camera.top = sd;
+      sunLight.shadow.camera.bottom = -sd;
+      scene.add(sunLight);
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(180, 180),
+        new THREE.MeshStandardMaterial({ map: createGroundTex(), roughness: 0.9, metalness: 0.05 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const rainCount = 700;
+      const rainPositions = new Float32Array(rainCount * 3);
+      for (let i = 0; i < rainCount; i++) {
+        rainPositions[i * 3] = (Math.random() - 0.5) * 45;
+        rainPositions[i * 3 + 1] = Math.random() * 22;
+        rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 45;
+      }
+      const rainGeo = new THREE.BufferGeometry();
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+      const rainPoints = new THREE.Points(
+        rainGeo,
+        new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.12, transparent: true, opacity: 0.65 })
+      );
+      rainPoints.visible = false;
+      scene.add(rainPoints);
+
+      // ==========================================
+      // 4. KARAKTER REALISTIS PROPORTIONAL
+      // ==========================================
+      function createRealisticHuman() {
+        const root = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd8a382, roughness: 0.55 });
+        const jacketMat = new THREE.MeshStandardMaterial({ color: 0x2b3e34, roughness: 0.78 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.85 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x181310, roughness: 0.6 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1815, roughness: 0.72 });
+        const packMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.82 });
+
+        const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.18, 16), pantsMat);
+        pelvis.position.y = 0.92;
+        pelvis.castShadow = true;
+        root.add(pelvis);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.165, 0.48, 18), jacketMat);
+        torso.position.y = 1.24;
+        torso.scale.set(1.05, 1, 0.68);
+        torso.castShadow = true;
+        root.add(torso);
+
+        const backpack = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.36, 14), packMat);
+        backpack.position.set(0, 1.25, -0.16);
+        backpack.scale.set(1.1, 1, 0.65);
+        backpack.castShadow = true;
+        root.add(backpack);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, 12), skinMat);
+        neck.position.y = 1.52;
+        root.add(neck);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.66;
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 20), skinMat);
+        cranium.scale.set(0.88, 1.08, 0.96);
+        cranium.castShadow = true;
+        headGroup.add(cranium);
+
+        const hair = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.58),
